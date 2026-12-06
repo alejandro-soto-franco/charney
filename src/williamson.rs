@@ -2,12 +2,12 @@
 //! equations on a sphere, Williamson et al., J. Comput. Phys. 102 (1992).
 //!
 //! Case 1 advects a cosine bell once around the sphere under a prescribed
-//! wind, which tests the transport operator on its own. Case 2 is a steady
-//! zonal geostrophic flow, so the exact solution at any time is the initial
-//! state and the error after five days measures the scheme. Case 5 adds an
-//! isolated mountain and case 6 is the Rossby-Haurwitz wave; neither has a
-//! closed form, and both are judged on their invariants and on whether the
-//! structure survives.
+//! wind and so tests the transport operator on its own. Case 2 is a steady
+//! zonal geostrophic flow whose exact solution at any time is the initial
+//! state, and the error after five days measures the scheme. Case 5 adds an
+//! isolated mountain and case 6 is the Rossby-Haurwitz wave. Neither has a
+//! closed form. Both are judged on their invariants and on how long the
+//! structure lasts.
 
 use crate::geometry::Surface;
 use crate::mesh::Mesh;
@@ -175,8 +175,8 @@ pub fn angle_step(from: f64, to: f64) -> f64 {
 /// Case 1: a cosine bell carried once around the sphere in twelve days by a
 /// prescribed solid-body wind.
 ///
-/// The flow is frozen, so what the run measures is the transport operator
-/// alone. After one revolution the exact answer is the initial bell, and the
+/// The flow is frozen and the run measures the transport operator alone.
+/// After one revolution the exact answer is the initial bell, and the
 /// scheme's dispersion shows as a smeared peak and as under- and overshoot
 /// outside the bell.
 pub struct CosineBell {
@@ -243,10 +243,10 @@ impl CosineBell {
 
 /// Case 6: the Rossby-Haurwitz wave of zonal wavenumber four.
 ///
-/// A steady solution of the nondivergent barotropic equations, and only an
-/// approximate one here, so it drifts and eventually breaks down. What a
-/// scheme is judged on is how long the four-lobed structure survives with its
-/// phase speed roughly right.
+/// A steady solution of the nondivergent barotropic equations and an
+/// approximate one for shallow water. It drifts and breaks down. A scheme is
+/// judged on how long the four-lobed structure lasts with its phase speed
+/// roughly right.
 pub struct RossbyHaurwitz {
     /// Angular velocity of the wave pattern, 1/s.
     pub omega_wave: f64,
@@ -301,7 +301,7 @@ impl RossbyHaurwitz {
     }
 
     /// Angular speed at which the pattern travels east, from the
-    /// nondivergent theory. Shallow water is divergent, so a solver reads a
+    /// nondivergent theory. Shallow water is divergent and a solver reads a
     /// few per cent below this.
     pub fn pattern_speed(&self) -> f64 {
         let r = self.wavenumber;
@@ -332,7 +332,7 @@ mod tests {
     use crate::geometry::Sphere;
     use crate::swe::Model;
 
-    /// The balance the case-2 state is built on must survive discretisation:
+    /// The balance the case-2 state is built on must persist under discretisation:
     /// the two large terms in the momentum equation cancel to a small
     /// residual, and the height tendency nearly vanishes. A sign error
     /// anywhere in the Coriolis path doubles the residual instead.

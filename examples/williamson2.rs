@@ -1,8 +1,8 @@
 //! Williamson case 2, the steady zonal geostrophic flow, run for five days at
 //! three resolutions.
 //!
-//! The exact solution is the initial state, so the height error after five
-//! days is the scheme's own. Run with `cargo run --release --example williamson2`.
+//! The exact solution is the initial state. The height error after five days
+//! is the scheme's own. Run with `cargo run --release --example williamson2`.
 
 use charney::Sphere;
 use charney::mesh::Mesh;

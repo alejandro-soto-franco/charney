@@ -12,8 +12,8 @@
 //! where `q` is the potential vorticity, `F_perp` the tangential mass flux
 //! from the TRiSK weights, `K` the kinetic energy, `b` the topography and
 //! `q_k` a passive tracer. Thickness and tracer mass both move by a
-//! divergence of edge fluxes, which telescopes, so their totals are conserved
-//! to rounding.
+//! divergence of edge fluxes. The divergence telescopes and their totals are
+//! conserved to rounding.
 
 use crate::dec;
 use crate::geometry::Surface;
@@ -25,10 +25,9 @@ use crate::vec3::Vec3;
 
 /// Prognostic fields.
 ///
-/// Tracers are stored as column mass `h q` rather than as mixing ratio `q`,
-/// so their transport is a flux divergence like the thickness equation and
-/// every tracer total is conserved to rounding. [`Model::mixing_ratio`]
-/// recovers `q`.
+/// Tracers are stored as column mass `h q`. Their transport is a flux
+/// divergence like the thickness equation and every tracer total is conserved
+/// to rounding. [`Model::mixing_ratio`] recovers the mixing ratio `q`.
 #[derive(Clone)]
 pub struct State {
     /// Fluid thickness on cells.
@@ -103,10 +102,10 @@ pub struct Model {
     /// Biharmonic viscosity on the velocity, m^4/s. Zero disables it.
     ///
     /// The scheme leaves a grid imprint at the twelve pentagons of the
-    /// icosahedral mesh, and it grows as the mesh refines, so a long run wants
-    /// something to remove it. `del^4` damps the shortest waves and leaves
-    /// solid-body rotation untouched, that flow having neither divergence nor
-    /// a vorticity gradient.
+    /// icosahedral mesh, and the imprint grows as the mesh refines. A long run
+    /// needs something to remove it. `del^4` damps the shortest waves and
+    /// leaves solid-body rotation untouched, since that flow has neither
+    /// divergence nor a vorticity gradient.
     pub nu4: f64,
     /// Hold the flow fixed and advect the tracers alone. For transport tests.
     pub frozen_flow: bool,
@@ -118,7 +117,7 @@ pub struct Model {
     h_dual: Vec<f64>,
     q_dual: Vec<f64>,
     /// Potential vorticity and mass flux at each edge, side by side. The
-    /// Coriolis loop gathers both for every stencil neighbour, so one stream
+    /// Coriolis loop gathers both for every stencil neighbour, and one stream
     /// halves the cache lines it touches.
     pv_flux: Vec<[f64; 2]>,
     kinetic: Vec<f64>,
@@ -328,8 +327,8 @@ impl Model {
 
     fn tracer_tendency(&mut self, s: &State, out: &mut State) {
         for k in 0..s.n_tracers() {
-            // Interpolating the mixing ratio, rather than the column mass,
-            // is what keeps a uniform tracer uniform under a divergent flow.
+            // Interpolating the mixing ratio keeps a uniform tracer uniform
+            // under a divergent flow. Interpolating the column mass does not.
             let (hq_all, h_all) = (&s.tracer_mass[k], &s.h);
             parallel::chunks(&mut self.mixing, |start, part| {
                 for (i, q) in part.iter_mut().enumerate() {
@@ -361,7 +360,7 @@ impl Model {
                         TracerFlux::Centered => 0.5 * (mixing[c0] + mixing[c1]),
                         _ => {
                             // A positive normal velocity runs from the first
-                            // cell to the second, so the first cell is upwind.
+                            // cell to the second and makes the first upwind.
                             let from_first = flux[e] >= 0.0;
                             let from = if from_first { c0 } else { c1 };
                             let slot = m.slot_on_cell[e][usize::from(!from_first)];
@@ -459,7 +458,7 @@ impl Model {
     /// Velocity at each cell centre by the Perot reconstruction (Perot 2000).
     ///
     /// On an orthogonal mesh the arm from the cell centre to an edge midpoint
-    /// runs along that edge's outward normal, so the two orientation signs in
+    /// runs along that edge's outward normal. The two orientation signs in
     /// the general formula cancel and none appears here.
     pub fn cell_velocity(&self, s: &State, out: &mut [Vec3]) {
         let m = &self.mesh;
@@ -626,8 +625,8 @@ mod tests {
     }
 
     /// Second order on a tracer with no kink in it. Williamson case 1 gets
-    /// nearer first order, and that is the cosine bell's corner rather than
-    /// the operator: the bell's first derivative jumps at its rim.
+    /// nearer first order because the cosine bell's first derivative jumps at
+    /// its rim.
     #[test]
     fn transport_is_second_order_on_a_smooth_tracer() {
         let surface = Sphere::EARTH;

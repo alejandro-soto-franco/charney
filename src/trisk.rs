@@ -3,17 +3,17 @@
 //!
 //! A C grid stores only the velocity component normal to each edge, and the
 //! Coriolis term needs the tangential one. It is reconstructed from the
-//! normal components on the edges of the two cells the edge separates, with
-//! weights obtained by walking counter-clockwise from the edge and
-//! accumulating kite areas. The weights come out antisymmetric, which is the
-//! condition for the Coriolis term to do no work.
+//! normal components on the edges of the two cells the edge separates. The
+//! weights come from walking counter-clockwise from the edge and accumulating
+//! kite areas. They come out antisymmetric, the condition for the Coriolis term
+//! to do no work.
 
 use crate::mesh::Mesh;
 
 /// One edge's reconstruction stencil.
 ///
-/// The edge index and its weight sit together, so the Coriolis loop walks one
-/// stream rather than two.
+/// The edge index and its weight sit together and the Coriolis loop walks one
+/// stream.
 pub struct Weights {
     entries: Vec<(u32, f64)>,
     /// `offset[e]..offset[e + 1]` is edge `e`'s slice.
@@ -139,8 +139,8 @@ mod tests {
     fn weights_are_antisymmetric() {
         let mesh = Mesh::icosahedral(2, &Sphere::EARTH);
         let weights = Weights::new(&mesh);
-        // Weights near the antipodal edge of a hexagon vanish, so compare
-        // against the typical magnitude rather than each pair's own.
+        // Weights near the antipodal edge of a hexagon vanish. Compare
+        // against the typical magnitude of all weights.
         let count = weights.all_weights().count() as f64;
         let typical: f64 = weights.all_weights().map(|w| w.abs()).sum::<f64>() / count;
         let mut worst: f64 = 0.0;

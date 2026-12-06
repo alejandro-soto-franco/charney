@@ -1,13 +1,13 @@
 //! Williamson case 1: a cosine bell carried once around the sphere.
 //!
-//! The wind is prescribed and frozen, so the run measures the transport
-//! operator on its own. After twelve days the bell has come back to where it
+//! The wind is prescribed and frozen. The run measures the transport operator
+//! on its own. After twelve days the bell has come back to where it
 //! started and the exact answer is the initial field.
 //!
-//! Three flux reconstructions are compared. The centred average carries no
-//! dissipation and rings; the upwind extrapolation damps the ringing; the
-//! limited form removes the undershoot outright and pays for it by clipping
-//! the peak, which is what Barth-Jespersen does at a smooth extremum.
+//! Three flux reconstructions are compared. The centred average has no
+//! dissipation and rings. The upwind extrapolation damps the ringing. The
+//! limited form removes the undershoot and clips the peak, as
+//! Barth-Jespersen does at a smooth extremum.
 //!
 //! Run with `cargo run --release --example williamson1`.
 

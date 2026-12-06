@@ -1,10 +1,10 @@
 //! Rows of varying length in one contiguous block.
 //!
-//! A cell has five or six edges, so the incidence arrays are ragged. Holding
+//! A cell has five or six edges and the incidence arrays are ragged. Storing
 //! them as `Vec<Vec<_>>` costs one heap allocation per cell and scatters the
-//! rows, which the tendency loop then walks once per stage. Packing the
-//! values end to end with an offset table keeps a sweep over every cell inside
-//! one contiguous read.
+//! rows that the tendency loop walks once per stage. Packing the values end to
+//! end with an offset table keeps a sweep over every cell inside one contiguous
+//! read.
 
 /// Rows of `T`, packed end to end.
 #[derive(Clone, Debug)]

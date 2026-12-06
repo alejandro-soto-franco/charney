@@ -1,7 +1,7 @@
 //! A digest of a short run, for comparing builds.
 //!
-//! Chunking a loop must not change its answer, so the serial build and the
-//! `parallel` build have to print the same digits:
+//! Chunking a loop must not change its answer. The serial build and the
+//! `parallel` build print the same digits:
 //!
 //! ```console
 //! $ cargo run --release --example checksum
@@ -36,7 +36,7 @@ fn main() {
     println!("pe   {:.17e}", invariants.potential_enstrophy);
 }
 
-/// Order-sensitive sum, so a chunk boundary in the wrong place would show.
+/// Order-sensitive sum that shows a chunk boundary in the wrong place.
 fn digest(v: &[f64]) -> f64 {
     v.iter()
         .enumerate()

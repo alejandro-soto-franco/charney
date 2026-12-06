@@ -62,7 +62,7 @@ fn relative_l2(model: &Model, got: &State, reference: &State) -> f64 {
     (num / den).sqrt()
 }
 
-/// Case 2 is steady, so halving the mesh spacing should quarter the height
+/// Case 2 is steady and halving the mesh spacing should quarter the height
 /// error. `examples/williamson2` runs the same study to five days at three
 /// resolutions and reports orders of 1.93 and 1.82.
 #[test]
@@ -80,8 +80,8 @@ fn case_two_converges_at_second_order() {
     assert!(fine.l2 < 5e-3, "level 3 height error {}", fine.l2);
 }
 
-/// The divergence is a telescoping sum of edge fluxes, so total mass cannot
-/// drift beyond rounding however long the run.
+/// The divergence is a telescoping sum of edge fluxes. Total mass cannot drift
+/// beyond rounding however long the run.
 #[test]
 fn mass_is_conserved_to_rounding() {
     let out = steady_zonal(3, 2.0, &Sphere::EARTH);
@@ -131,8 +131,8 @@ fn case_five_holds_its_invariants() {
 }
 
 /// The state that stands still on a sphere does not stand still on WGS 84.
-/// Grid, solver and initial data are shared, and the sphere is given the
-/// spheroid's authalic radius, so only the shape of the surface differs.
+/// Grid, solver and initial data are shared. The sphere has the spheroid's
+/// authalic radius, so only the shape of the surface differs.
 ///
 /// One resolution proves nothing here: on a coarse mesh the sphere's own
 /// drift is numerical error of the same size as the spheroid's adjustment.
@@ -191,12 +191,12 @@ fn case_one_conserves_the_tracer_and_keeps_it_positive() {
     let lowest = q.iter().copied().fold(f64::INFINITY, f64::min);
     assert!(lowest > -1e-9 * case.peak, "mixing ratio went to {lowest}");
 
-    // The flow was frozen, so nothing else may have moved.
+    // The flow was frozen and nothing else may have moved.
     assert!((after.mass - before.mass).abs() / before.mass < 1e-14);
 }
 
 /// Case 6 must travel at close to the speed the nondivergent theory gives.
-/// Shallow water is divergent, so the solver reads a few per cent low; a
+/// Shallow water is divergent and the solver reads a few per cent low. A
 /// staggering or Coriolis error would put it somewhere else entirely.
 #[test]
 fn case_six_travels_at_close_to_the_predicted_speed() {

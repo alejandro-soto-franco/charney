@@ -1,18 +1,18 @@
 //! The same case on a sphere and on WGS 84.
 //!
 //! Williamson case 2 is an exact steady solution of the shallow-water
-//! equations on a sphere. On an oblate spheroid it is not: the Coriolis
+//! equations on a sphere. On an oblate spheroid it is not. The Coriolis
 //! parameter follows the geodetic latitude, which leads the geocentric one by
-//! up to 0.19 degrees, and the metric is no longer a sphere's. The state is
-//! out of balance from the start and adjusts.
+//! up to 0.19 degrees, and the metric differs from a sphere's. The state is out
+//! of balance from the start and adjusts.
 //!
-//! Grid, solver, initial data, gravity and rotation rate are shared, and the
-//! sphere is given the spheroid's authalic radius, so the two surfaces have
-//! equal area and only their shape differs.
+//! Grid, solver, initial data, gravity and rotation rate are shared. The sphere
+//! has the spheroid's authalic radius, so the two surfaces have equal area and
+//! differ only in shape.
 //!
 //! One resolution settles nothing, since on a coarse mesh the sphere's own
-//! drift is numerical error of the same size. Refining separates them: the
-//! sphere's drift falls with the mesh and the spheroid's does not, so the
+//! drift is numerical error of the same size. Refinement separates them. The
+//! sphere's drift falls with the mesh and the spheroid's does not, and the
 //! ratio grows.
 //!
 //! Run with `cargo run --release --example spheroid`.

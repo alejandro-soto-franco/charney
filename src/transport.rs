@@ -1,16 +1,14 @@
 //! Tracer flux reconstruction.
 //!
 //! The centred average of the two cell values either side of an edge is
-//! second order and carries no dissipation at all, so a sharp tracer picks up
-//! dispersive ripples and goes negative. The alternative here takes the value
-//! from the upwind cell and extrapolates it to the edge with a least-squares
-//! gradient, optionally limited so the reconstruction introduces no extremum
-//! the cell's neighbours do not already have.
+//! second order and has no dissipation, and a sharp tracer picks up dispersive
+//! ripples and goes negative. The alternative here takes the value from the
+//! upwind cell and extrapolates it to the edge with a least-squares gradient.
+//! The limited form introduces no extremum that the cell's neighbours lack.
 //!
 //! The gradient is fitted in the tangent plane at each cell centre against
-//! the cells across its edges. Since the mesh never moves, the normal
-//! equations are inverted once and what survives is a row of weights per
-//! neighbour.
+//! the cells across its edges. The mesh never moves, so the normal equations
+//! are inverted once and stored as a row of weights per neighbour.
 
 use crate::mesh::Mesh;
 use crate::vec3::Vec3;
@@ -22,8 +20,8 @@ pub enum TracerFlux {
     Centered,
     /// Upwind cell value extrapolated with the least-squares gradient.
     Upwind,
-    /// The same, limited after Barth and Jespersen (1989), so no cell hands
-    /// an edge a value outside the range of its own neighbourhood.
+    /// The same, limited after Barth and Jespersen (1989). No cell hands an
+    /// edge a value outside the range of its own neighbourhood.
     #[default]
     LimitedUpwind,
 }
@@ -207,8 +205,8 @@ mod tests {
     }
 
     /// The limiter must stay out of the way where a field is smooth. It does
-    /// zero the gradient at a smooth extremum, which is the known cost of the
-    /// Barth-Jespersen form, so a handful of cells are always cut.
+    /// zero the gradient at a smooth extremum, a known cost of the
+    /// Barth-Jespersen form, and a handful of cells are always cut.
     #[test]
     fn the_limiter_leaves_a_smooth_field_alone() {
         let surface = Sphere::EARTH;

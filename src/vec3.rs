@@ -1,4 +1,4 @@
-//! A three-component vector, so the crate needs no linear-algebra dependency.
+//! A three-component vector. It spares the crate a linear-algebra dependency.
 
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub};
 

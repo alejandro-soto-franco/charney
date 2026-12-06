@@ -3,15 +3,15 @@
 //! The primal graph is a recursively bisected icosahedron on the unit sphere,
 //! pushed onto the surface. The discrete manifold is the inscribed polyhedron
 //! it spans: lengths are chords, areas are planar, and the three kites of a
-//! triangle tile it exactly, so mass sums telescope to machine precision. The
+//! triangle tile it exactly. Mass sums telescope to machine precision. The
 //! polyhedron's area falls short of the surface's by O(h^2).
 //!
 //! Fields are sampled on the surface itself. Circumcentres and edge midpoints
 //! therefore appear twice: `*_pos` for measurement, `*_site` for sampling.
 //!
-//! Naming follows MPAS: a *cell* is a Voronoi cell (a primal vertex), a *dual*
-//! is a Voronoi corner (a primal triangle), and an *edge* separates two cells
-//! and joins two duals.
+//! Naming follows MPAS. A *cell* is a Voronoi cell (a primal vertex). A *dual*
+//! is a Voronoi corner (a primal triangle). An *edge* separates two cells and
+//! joins two duals.
 
 use std::collections::HashMap;
 
@@ -53,8 +53,8 @@ pub struct Mesh {
     /// Area of the intersection of a cell with each of its incident duals,
     /// indexed as `duals_on_cell`.
     pub kite_on_cell: Ragged<f64>,
-    /// The same areas seen from the dual, indexed as `cells_on_dual`. Lets an
-    /// average onto the duals gather rather than scatter.
+    /// The same areas seen from the dual, indexed as `cells_on_dual`. An
+    /// average onto the duals gathers through it.
     pub kite_on_dual: Vec<[f64; 3]>,
     /// Where an edge sits in each of its two cells' rings, in the order
     /// `cells_on_edge` gives. Saves a search in the upwind reconstruction.
@@ -122,19 +122,19 @@ impl Mesh {
         Mesh::from_topology(&topology, &unit, surface, level)
     }
 
-    /// The same grid after Lloyd relaxation on the unit sphere, which drives
-    /// each cell centre to the centroid of its own Voronoi cell.
+    /// The same grid after Lloyd relaxation on the unit sphere. Each cell
+    /// centre moves to the centroid of its own Voronoi cell.
     ///
     /// The bisected icosahedron has cell areas spread over a factor of about
     /// 1.35, and the C-grid reconstruction of the tangential velocity is only
-    /// exact on a uniform mesh, so the raw grid caps the accuracy the solver
-    /// reaches. Relaxation runs on the unit sphere and the result is embedded
-    /// afterwards, so a sphere and a spheroid share one grid and differ only
-    /// in geometry. Sixty sweeps are enough; `trisk` has a test for what
-    /// they buy.
+    /// exact on a uniform mesh. The raw grid therefore caps the accuracy the
+    /// solver reaches. Relaxation runs on the unit sphere and the result is
+    /// embedded afterwards, so a sphere and a spheroid share one grid and differ
+    /// only in geometry. Sixty sweeps are enough, and `trisk` has a test for
+    /// what they buy.
     ///
-    /// Moving a cell centre changes no incidence, so the topology is built
-    /// once and each sweep touches positions alone.
+    /// Moving a cell centre changes no incidence. The topology is built once
+    /// and each sweep touches positions alone.
     pub fn scvt<S: Surface + ?Sized>(level: u32, iterations: u32, surface: &S) -> Mesh {
         let (mut unit, tris) = bisected_icosahedron(level);
         let topology = Topology::of(&tris, &unit);
@@ -312,7 +312,7 @@ impl Mesh {
     }
 }
 
-/// Incidence that survives a cell centre moving: which cells an edge
+/// Incidence that a cell centre moving leaves unchanged: which cells an edge
 /// separates, which edges and duals ring a cell, and which duals an edge
 /// joins. Built once and shared by every Lloyd sweep.
 struct Topology {
@@ -359,8 +359,8 @@ impl Topology {
         }
 
         // The ring of duals around a cell, in cycle order. Which way round it
-        // runs still depends on geometry, so the sense is fixed later, once
-        // per build, by `orient_rings`.
+        // runs depends on geometry and `orient_rings` fixes it later, once per
+        // build.
         let mut duals_rows: Vec<Vec<usize>> = Vec::with_capacity(n_cells);
         let mut edges_rows: Vec<Vec<usize>> = Vec::with_capacity(n_cells);
         for (c, incident) in duals_at_cell.iter().enumerate() {
@@ -413,8 +413,8 @@ impl Topology {
     }
 
     /// Turn every cell's ring counter-clockwise as seen from outside, for the
-    /// given positions. Cheap, and the sense can only flip if a cell centre
-    /// crosses its own ring, which relaxation never does.
+    /// given positions. The sense flips only if a cell centre crosses its own
+    /// ring, and relaxation never moves one that far.
     fn orient_rings(&mut self, pos: &[Vec3]) {
         for c in 0..pos.len() {
             let ring = self.duals_on_cell.row(c);

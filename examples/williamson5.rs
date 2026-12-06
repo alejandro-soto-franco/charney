@@ -1,6 +1,6 @@
 //! Williamson case 5, zonal flow over an isolated mountain, fifteen days.
 //!
-//! No closed form exists, so the run is judged on its invariants and on the
+//! No closed form exists. The run is judged on its invariants and on the
 //! wave train the mountain sheds downstream. Output goes to a Zarr v3 store
 //! under `out/williamson5.zarr`, one time slice every six hours.
 //!

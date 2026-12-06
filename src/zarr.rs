@@ -1,15 +1,13 @@
 //! Zarr v3 output, written directly.
 //!
-//! A Zarr v3 store is a directory of JSON metadata and raw chunk files, so a
-//! writer for the one case this crate needs, little-endian `float64` with one
-//! chunk per output time, is short enough to keep in-tree and leaves the
-//! crate with no dependencies. What comes out opens in `zarr-python` and, with
-//! the dimension names and the `coordinates` attribute below, in `xarray`
-//! with longitude and latitude already attached.
+//! A Zarr v3 store is a directory of JSON metadata and raw chunk files. The one
+//! case this crate needs is little-endian `float64` with one chunk per output
+//! time, and a writer for it is short enough to keep in-tree and adds no
+//! dependency. The output opens in `zarr-python`. The dimension names and the
+//! `coordinates` attribute below let `xarray` attach longitude and latitude.
 //!
-//! Chunks are stored uncompressed. Adding a codec would mean adding a
-//! compression dependency, and the trade is not worth it for output a
-//! post-processing step reads once.
+//! Chunks are stored uncompressed. A codec needs a compression dependency and
+//! a post-processing step reads the output once.
 
 use std::fmt::Write as _;
 use std::fs;

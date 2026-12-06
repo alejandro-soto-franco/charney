@@ -3,19 +3,19 @@
 //! Without the feature the crate has no dependencies and every loop here runs
 //! on the calling thread. With it, `rayon`'s pool splits the same loops.
 //!
-//! A pool is the only workable shape at this granularity. One `RK4` stage at
+//! The loops run on a pool because of their granularity. One `RK4` stage at
 //! level 6 takes a couple of milliseconds and divides into a handful of passes
-//! over the edges, the cells and the duals, and `std::thread::scope` charges
-//! about sixteen microseconds a thread to enter a region, which on sixteen
-//! threads costs more than the pass it would parallelise.
+//! over the edges, the cells and the duals. `std::thread::scope` charges about
+//! sixteen microseconds a thread to enter a region, and on sixteen threads that
+//! exceeds the cost of the pass it would parallelise.
 
 /// Shortest slice worth splitting. Below this the pool costs more than the
-/// pass, which is why a coarse mesh runs serially even with the feature on.
+/// pass, so a coarse mesh runs serially even with the feature on.
 #[cfg(feature = "parallel")]
 const MIN_PARALLEL: usize = 1 << 16;
 
 /// Smallest chunk worth handing to a thread. A pass over the edges does about
-/// ten indexed reads an entry, so a few thousand entries is where the work
+/// ten indexed reads an entry, and a few thousand entries is where the work
 /// covers a task's overhead.
 #[cfg(feature = "parallel")]
 const MIN_CHUNK: usize = 2048;

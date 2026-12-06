@@ -3,8 +3,8 @@
 //! Geometry reaches the solver through this trait alone. [`Mesh`] builds an
 //! icosahedral graph on the unit sphere, pushes every point through
 //! [`Surface::embed`], and measures lengths and areas in the ambient
-//! embedding. Nothing downstream of the mesh reads the surface again, so
-//! [`Sphere`] and [`Wgs84`] run the same solver.
+//! embedding. Nothing downstream of the mesh reads the surface again.
+//! [`Sphere`] and [`Wgs84`] therefore run the same solver.
 //!
 //! [`Mesh`]: crate::mesh::Mesh
 
@@ -91,7 +91,7 @@ impl Surface for Sphere {
 /// semi-minor axis `b` along the rotation axis.
 ///
 /// The parametrisation is the linear map `(x, y, z) -> (a x, a y, b z)` on the
-/// unit sphere, so meridians and parallels of the icosahedral graph map to
+/// unit sphere. Meridians and parallels of the icosahedral graph map to
 /// meridians and parallels of the spheroid.
 #[derive(Clone, Copy, Debug)]
 pub struct Spheroid {

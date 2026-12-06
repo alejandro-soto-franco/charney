@@ -4,9 +4,8 @@
 //! field along an edge normal, the divergence of an edge field over a cell,
 //! and the circulation of an edge field around a dual. Each is the discrete
 //! `d` of a cochain followed by the metric factor the mesh supplies. The
-//! orientation signs are folded into those metrics when the mesh is built, so
-//! each operator reads one contiguous stream where it would otherwise gather a
-//! length and a sign separately.
+//! mesh folds the orientation signs into those metrics when it is built, and
+//! each operator reads one contiguous stream of lengths and signs.
 
 use crate::mesh::Mesh;
 use crate::parallel;
@@ -94,7 +93,7 @@ mod tests {
     }
 
     /// The divergence theorem on a closed surface: every interior face is
-    /// counted once with each sign, so the area-weighted sum is zero.
+    /// counted once with each sign and the area-weighted sum is zero.
     #[test]
     fn divergence_sums_to_zero_over_the_closed_surface() {
         let mesh = Mesh::icosahedral(3, &Sphere::new(1.0));

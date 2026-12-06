@@ -1,7 +1,7 @@
 # charney
 
 Rotating shallow water on a sphere and on an Earth-fitted oblate spheroid, in
-Rust, with no dependencies. `cargo tree` prints one line.
+Rust. The crate has no dependencies: `cargo tree` prints one line.
 
 Geometry enters through one trait. `Mesh` builds an icosahedral graph on the
 unit sphere, pushes it onto whichever surface it is given, and measures every
@@ -32,8 +32,7 @@ Two conventions matter. The discrete manifold is the polyhedron inscribed in
 the surface. Lengths are chords, areas are planar, and the three kites of a
 triangle tile it exactly. Mass conservation is therefore exact. The
 Coriolis parameter is `2 omega n_z`, the axial component of the true surface
-normal. On WGS 84 it follows the geodetic latitude, not the
-geocentric one.
+normal. On WGS 84 it follows the geodetic latitude.
 
 ## Results
 
@@ -57,8 +56,7 @@ their errors:
 | upwind | 3.122e-1 | 0.93 | -0.062 | 0.801 |
 | limited upwind | 2.555e-1 | 1.15 | -0.000 | 0.755 |
 
-The bell's first derivative jumps at its rim, and that is what keeps the order
-near one. On a tracer with no kink the same operator converges at 1.94.
+The jump in the bell's first derivative at its rim keeps the order near one. On a tracer with no kink the same operator converges at 1.94.
 
 Case 5, zonal flow over an isolated mountain, fifteen days at level 5
 (`cargo run --release --example williamson5`): mass is conserved to 5e-15,
@@ -72,12 +70,12 @@ does not. Mass is conserved to 7e-15, energy drifts by 1.8e-4 and potential
 enstrophy by 4.1e-3.
 
 Sphere against spheroid (`cargo run --release --example spheroid`): case 2 is an
-exact steady solution on a sphere and not on WGS 84. The spheroid run
-therefore adjusts. Reading one resolution settles nothing, since on a coarse mesh the
+exact steady solution on a sphere and an approximate one on WGS 84. The spheroid
+run therefore adjusts. Reading one resolution settles nothing, since on a coarse mesh the
 sphere's own drift is numerical error of the same size. Refining separates them,
-because only one of the two converges away. Root-mean-square height change after
-three days, in metres, on a grid and a solver shared by both, with the sphere
-given the spheroid's authalic radius:
+because only one of the two converges away. Both runs share the grid and the
+solver, and the sphere has the spheroid's authalic radius. The table lists the
+root-mean-square height change after three days, in metres:
 
 | level | cells | sphere | wgs84 | ratio |
 |---|---|---|---|---|
@@ -88,12 +86,13 @@ given the spheroid's authalic radius:
 ## Tracer transport
 
 Tracers are stored as column mass `h q`. Their transport is a flux
-divergence like the thickness equation and every tracer total is conserved to
-rounding. The mixing ratio reaches an edge one of three ways: a centred average,
-which has no dissipation at all and rings; the upwind cell's value extrapolated
-with a least-squares gradient fitted in its tangent plane; or the same limited
-after Barth and Jespersen [\[1\]](#ref-1), which removes the undershoot
-outright and pays by clipping smooth extrema. The last is the default.
+divergence like the thickness equation, and every tracer total is conserved to
+rounding. The mixing ratio reaches an edge in one of three flux forms. The
+centred average has no dissipation and rings. The upwind form extrapolates the
+upwind cell's value with a least-squares gradient fitted in its tangent plane.
+The limited form restricts that gradient after Barth and Jespersen
+[\[1\]](#ref-1). It removes the undershoot and clips smooth extrema. The default is the
+limited form.
 
 ## Grid relaxation
 
@@ -120,7 +119,8 @@ twelve pentagons. Setting the coefficient from a damping time alone is unsafe:
 explicit RK4 is stable only out to about `2.78 / lambda`, and on a coarse mesh
 the gravity-wave time step is long enough to cross that. `Model::nu4_stable`
 measures the spectral radius by power iteration and returns a fraction of what
-the step allows; `Model::damping_time` reports the damping time at the grid scale.
+the step allows. `Model::damping_time` reports the damping time at the grid
+scale.
 Between a fifth and a half of the limit changes the case-6 pattern speed by one
 part in a hundred, as expected of a scale-selective operator.
 
@@ -128,13 +128,13 @@ part in a hundred, as expected of a scale-selective operator.
 
 Runs write a Zarr v3 store, laid out by hand, that `zarr-python` opens and that
 `xarray` opens with longitude and latitude already attached as coordinates.
-Chunks are uncompressed; a codec would mean a compression dependency, and the
-trade is not worth it for output a post-processing step reads once.
+Chunks are uncompressed because a codec needs a compression dependency and a
+post-processing step reads the output once.
 
 ## Parallelism
 
-`--features parallel` splits the loops with `rayon`. It is off by default and
-the crate then has no dependencies at all. Nothing else changes: the same
+`--features parallel` splits the loops with `rayon`. With the feature
+off the crate has no dependencies. Nothing else changes: the same
 answers come out, bit for bit.
 
 ```console
@@ -168,19 +168,20 @@ feature is on:
 The step is four RK4 stages, each a handful of passes over the edges, the cells
 and the duals. Every pass gathers through an index. Memory bandwidth limits the
 loops: the parallel speedup saturates near 1.8 at
-eight threads and then falls back. That ceiling, not the pool, is also why the
+eight threads and then falls back. That ceiling also explains why the
 last two columns are close on a coarse mesh, where a slice shorter than sixteen
 thousand entries stays on the calling thread.
 
-What bought the serial time was layout. The incidence arrays are packed rows in
-one block, with no `Vec` per cell; the orientation signs are folded into
-the lengths they multiply. An operator reads one contiguous stream where it
-used to gather a length and a sign; the average onto the duals gathers where it
-used to scatter; and the potential vorticity sits beside the mass flux in one
-array, since the Coriolis loop gathers both for all ten stencil neighbours of
-every edge and one stream halves the cache lines it touches.
+Layout accounts for the serial time. The incidence arrays are packed rows in
+one block with no `Vec` per cell. The orientation signs are folded into
+the lengths they multiply.
+An operator reads one contiguous stream of lengths
+and signs. The average onto the duals gathers. The potential vorticity
+sits beside the mass flux in one array. The Coriolis loop gathers both for all
+ten stencil neighbours of every edge, and one stream halves the cache lines it
+touches.
 
-`examples/checksum` prints a digest of a run, and the serial and parallel builds
+`examples/checksum` prints a digest of a run. The serial and parallel builds
 print the same digits. Chunking changes no answer.
 
 ```console
@@ -190,8 +191,8 @@ $ cargo run --release --features parallel --example checksum
 
 ## Verification
 
-`cargo test` runs 45 tests in about ten seconds, and the same 45 pass under
-`--features parallel`. The ladder is: mesh counts
+`cargo test` runs 45 tests in about ten seconds. The same 45 pass under
+`--features parallel`. The tests cover mesh counts
 and Euler characteristic; second-order convergence of the polyhedral area; exact
 kite tiling; orthonormal edge frames and wind basis; `curl grad = 0` to
 rounding; net divergence and net circulation zero to rounding; antisymmetric
@@ -200,16 +201,16 @@ self-adjoint, negative semi-definite vector Laplacian; scale-selective damping;
 a convergent least-squares gradient and a limiter that bounds a step and leaves
 a smooth field alone; a uniform tracer that stays uniform under a divergent
 flow; packed rows that come back as they went in; chunk boundaries that cover
-every index once; the case-2 state discretely balanced; then six end-to-end
+every index once; the case-2 state discretely balanced; and six end-to-end
 runs.
 
 ## Scope
 
-The model has one layer, with no physics and no parallelism. The scheme conserves mass and tracer mass
-exactly and energy nearly, and potential enstrophy only approximately. Grid
+The model has one layer and no physics. The scheme conserves mass and tracer
+mass exactly, energy nearly and potential enstrophy only approximately. Grid
 imprinting at the twelve pentagons shows in the momentum residual and grows as
-the mesh refines. This is the known behaviour of the scheme on an icosahedral
-grid, and the biharmonic term exists to control it.
+the mesh refines. The scheme is known to behave so on an icosahedral grid. The
+biharmonic term controls it.
 
 ## References
 

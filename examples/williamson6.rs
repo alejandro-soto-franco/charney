@@ -1,9 +1,9 @@
 //! Williamson case 6: the Rossby-Haurwitz wave of zonal wavenumber four.
 //!
-//! An exact steady solution of the nondivergent barotropic equations and only
-//! an approximate one for shallow water, so it drifts westward, slowly loses
-//! symmetry and eventually breaks down. A scheme is judged on how long the
-//! four lobes survive and on what its invariants do meanwhile.
+//! An exact steady solution of the nondivergent barotropic equations and an
+//! approximate one for shallow water. It drifts westward, loses symmetry and
+//! breaks down. A scheme is judged on how long the four lobes last and on what
+//! its invariants do meanwhile.
 //!
 //! Output goes to a Zarr v3 store under `out/williamson6.zarr`.
 //!
@@ -38,7 +38,7 @@ fn main() -> std::io::Result<()> {
     let per_slice = (output_every / model.stable_step(mean_depth, 0.4)).ceil() as usize;
     let dt = output_every / per_slice as f64;
     // A fortnight is long enough for the grid imprint at the pentagons to
-    // show, so damp the grid scale as hard as the time step allows.
+    // show. Damp the grid scale as hard as the time step allows.
     model.nu4 = model.nu4_stable(dt, 0.2);
     let slices = (days * 86_400.0 / output_every) as usize + 1;
 
