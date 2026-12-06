@@ -62,7 +62,7 @@ Case 5, zonal flow over an isolated mountain, fifteen days at level 5
 (`cargo run --release --example williamson5`): mass is conserved to 5e-15,
 total energy drifts by 1e-9 and potential enstrophy by 5e-4.
 
-Case 6, the Rossby-Haurwitz wave of zonal wavenumber four, fourteen days at
+Case 6, the Rossby–Haurwitz wave of zonal wavenumber four, fourteen days at
 level 5 (`cargo run --release --example williamson6`): the pattern travels east
 at 11.15 degrees a day against the 12.20 the nondivergent theory gives, 8.5 per
 cent low. The shallow-water system has a divergence that the theory

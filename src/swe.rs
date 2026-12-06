@@ -380,7 +380,7 @@ impl Model {
         }
     }
 
-    /// One classical fourth-order Runge-Kutta step.
+    /// One classical fourth-order Runge–Kutta step.
     pub fn step(&mut self, s: &mut State, dt: f64, work: &mut Work) {
         assert_eq!(
             s.n_tracers(),

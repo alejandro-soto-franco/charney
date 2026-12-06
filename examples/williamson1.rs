@@ -7,7 +7,7 @@
 //! Three flux reconstructions are compared. The centred average has no
 //! dissipation and rings. The upwind extrapolation damps the ringing. The
 //! limited form removes the undershoot and clips the peak, as
-//! Barth-Jespersen does at a smooth extremum.
+//! Barth–Jespersen does at a smooth extremum.
 //!
 //! Run with `cargo run --release --example williamson1`.
 

@@ -206,7 +206,7 @@ mod tests {
 
     /// The limiter must stay out of the way where a field is smooth. It does
     /// zero the gradient at a smooth extremum, a known cost of the
-    /// Barth-Jespersen form, and a handful of cells are always cut.
+    /// Barth–Jespersen form, and a handful of cells are always cut.
     #[test]
     fn the_limiter_leaves_a_smooth_field_alone() {
         let surface = Sphere::EARTH;

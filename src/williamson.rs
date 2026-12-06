@@ -5,7 +5,7 @@
 //! wind and so tests the transport operator on its own. Case 2 is a steady
 //! zonal geostrophic flow whose exact solution at any time is the initial
 //! state, and the error after five days measures the scheme. Case 5 adds an
-//! isolated mountain and case 6 is the Rossby-Haurwitz wave. Neither has a
+//! isolated mountain and case 6 is the Rossby–Haurwitz wave. Neither has a
 //! closed form. Both are judged on their invariants and on how long the
 //! structure lasts.
 
@@ -241,7 +241,7 @@ impl CosineBell {
     }
 }
 
-/// Case 6: the Rossby-Haurwitz wave of zonal wavenumber four.
+/// Case 6: the Rossby–Haurwitz wave of zonal wavenumber four.
 ///
 /// A steady solution of the nondivergent barotropic equations and an
 /// approximate one for shallow water. It drifts and breaks down. A scheme is

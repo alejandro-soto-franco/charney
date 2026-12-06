@@ -1,4 +1,4 @@
-//! Williamson case 6: the Rossby-Haurwitz wave of zonal wavenumber four.
+//! Williamson case 6: the Rossby–Haurwitz wave of zonal wavenumber four.
 //!
 //! An exact steady solution of the nondivergent barotropic equations and an
 //! approximate one for shallow water. It drifts westward, loses symmetry and

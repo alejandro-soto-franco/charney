@@ -7,7 +7,7 @@
 //! cases: case1  cosine bell advected once around
 //!        case2  steady zonal geostrophic flow
 //!        case5  zonal flow over an isolated mountain
-//!        case6  Rossby-Haurwitz wave
+//!        case6  Rossby–Haurwitz wave
 //! ```
 
 use std::process::ExitCode;
