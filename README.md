@@ -1,7 +1,7 @@
 # charney
 
 Rotating shallow water on a sphere and on an Earth-fitted oblate spheroid, in
-Rust. The crate has no dependencies: `cargo tree` prints one line.
+Rust. The default crate has no dependencies; the optional `parallel` feature uses Rayon.
 
 Geometry enters through one trait. `Mesh` builds an icosahedral graph on the
 unit sphere, pushes it onto whichever surface it is given, and measures every
@@ -30,7 +30,7 @@ the Perot reconstruction [\[7\]](#ref-7).
 
 Two conventions matter. The discrete manifold is the polyhedron inscribed in
 the surface. Lengths are chords, areas are planar, and the three kites of a
-triangle tile it exactly. Mass conservation is therefore exact. The
+triangle tile it exactly. The oriented mass-flux balance cancels algebraically; its floating-point evaluation conserves mass to rounding. The
 Coriolis parameter is `2 omega n_z`, the axial component of the true surface
 normal. On WGS 84 it follows the geodetic latitude.
 
@@ -251,3 +251,20 @@ staggered mesh schemes. *Journal of Computational Physics* 159(1), 58-89, 2000.
 ## Licence
 
 MIT or Apache-2.0, at your option.
+
+## Checked time integration
+
+`Model::try_step` uses the existing classical RK4 formula but only commits
+the resulting prognostic state after checking the initial, intermediate and
+final layer thicknesses, finite fields and matching dimensions. A failed
+step leaves height, velocity and all tracer fields unchanged. The legacy
+unchecked `step` remains available for performance-sensitive code that
+enforces these preconditions itself. `try_integrate` reports how many steps
+were committed before a failure.
+
+The checked path is an admission contract for valid constructed meshes, not
+an adaptive time-step policy, a general proof of RK4 stability or a
+positivity-preserving transport discretisation. It allows finite signed
+tracers; no unsupported tracer bounds are implied.
+
+The [Tarskian release train](https://github.com/alejandro-soto-franco/tarskian/blob/main/docs/RELEASE-TRAIN.md) includes an independent finite mesh receipt: oriented edge/cell balances, closed dual cochain sums, and rational comparisons to the actual metric-weighted operators on sphere and spheroid. It checks those finite instances, not arbitrary floating-point evolution.

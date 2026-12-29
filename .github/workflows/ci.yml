@@ -20,8 +20,10 @@ jobs:
       - name: rustfmt
         run: cargo fmt --all --check
       - name: clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: test
-        run: cargo test --workspace --all-targets
+        run: cargo test --locked --workspace --all-targets
+      - name: parallel tests
+        run: cargo test --locked --release --all-features
       - name: doc
-        run: cargo doc --workspace --no-deps
+        run: cargo doc --locked --workspace --no-deps

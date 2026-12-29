@@ -89,6 +89,41 @@ pub struct Invariants {
     pub tracer_mass: Vec<f64>,
 }
 
+/// Location of an admission or numerical failure during a checked RK4 step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepStage {
+    Initial,
+    Second,
+    Third,
+    Fourth,
+    Final,
+}
+
+/// A checked step never publishes an inadmissible prognostic state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StepError {
+    InvalidTimeStep,
+    InvalidModelParameters,
+    StateShape,
+    WorkShape,
+    NonFinite { stage: StepStage },
+    NonPositiveThickness { stage: StepStage, cell: usize },
+}
+
+impl std::fmt::Display for StepError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+impl std::error::Error for StepError {}
+
+/// Number of already committed steps if a checked integration fails.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IntegrationError {
+    pub completed_steps: usize,
+    pub error: StepError,
+}
+
 /// Mesh, constants and scratch space for one configuration.
 pub struct Model {
     pub mesh: Mesh,
@@ -380,7 +415,8 @@ impl Model {
         }
     }
 
-    /// One classical fourth-order Runge–Kutta step.
+    /// One classical fourth-order Runge–Kutta step, without admission checks.
+    /// Use [`Self::try_step`] when a rejected step must leave the state unchanged.
     pub fn step(&mut self, s: &mut State, dt: f64, work: &mut Work) {
         assert_eq!(
             s.n_tracers(),
@@ -399,6 +435,112 @@ impl Model {
         s.axpy(dt / 3.0, &work.k2);
         s.axpy(dt / 3.0, &work.k3);
         s.axpy(dt / 6.0, &work.k4);
+    }
+
+    /// One transactional classical RK4 step for a valid constructed mesh.
+    ///
+    /// Validates finite model parameters, the field/work dimensions, and positive
+    /// finite layer thickness at the initial state, all three intermediate
+    /// states, and the candidate final state. Velocities and tracer column
+    /// masses must be finite; signed tracers are supported. This does not enforce
+    /// a positivity bound for tracer mixing ratios or prove time-step stability.
+    ///
+    /// On error the prognostic state is unchanged, including all tracers.
+    /// Scratch fields and diagnostic caches may contain the rejected attempt.
+    /// The topology/metric arrays must still describe the mesh used to construct
+    /// the model; this method is not a validator for arbitrarily mutated meshes.
+    pub fn try_step(&mut self, s: &mut State, dt: f64, work: &mut Work) -> Result<(), StepError> {
+        if !dt.is_finite() || dt <= 0.0 {
+            return Err(StepError::InvalidTimeStep);
+        }
+        let nc = self.mesh.n_cells();
+        let ne = self.mesh.n_edges();
+        let nv = self.mesh.n_duals();
+        if !self.g.is_finite()
+            || self.g <= 0.0
+            || !self.nu4.is_finite()
+            || self.nu4 < 0.0
+            || self.bottom.len() != nc
+            || self.f_dual.len() != nv
+            || self
+                .bottom
+                .iter()
+                .chain(&self.f_dual)
+                .any(|v| !v.is_finite())
+            || self.flux.len() != ne
+            || self.zeta.len() != nv
+            || self.kinetic.len() != nc
+        {
+            return Err(StepError::InvalidModelParameters);
+        }
+        let tracers = s.n_tracers();
+        let shape = |state: &State| {
+            state.h.len() == nc
+                && state.u.len() == ne
+                && state.n_tracers() == tracers
+                && state.tracer_mass.iter().all(|q| q.len() == nc)
+        };
+        if !shape(s) {
+            return Err(StepError::StateShape);
+        }
+        if [&work.k1, &work.k2, &work.k3, &work.k4, &work.tmp]
+            .iter()
+            .any(|x| !shape(x))
+        {
+            return Err(StepError::WorkShape);
+        }
+        fn admit(s: &State, stage: StepStage) -> Result<(), StepError> {
+            if s.h
+                .iter()
+                .chain(&s.u)
+                .chain(s.tracer_mass.iter().flatten())
+                .any(|v| !v.is_finite())
+            {
+                return Err(StepError::NonFinite { stage });
+            }
+            if let Some(cell) = s.h.iter().position(|&h| h <= 0.0) {
+                return Err(StepError::NonPositiveThickness { stage, cell });
+            }
+            Ok(())
+        }
+        admit(s, StepStage::Initial)?;
+        self.tendency(s, &mut work.k1);
+        work.tmp.set_combination(s, 0.5 * dt, &work.k1);
+        admit(&work.tmp, StepStage::Second)?;
+        self.tendency(&work.tmp, &mut work.k2);
+        work.tmp.set_combination(s, 0.5 * dt, &work.k2);
+        admit(&work.tmp, StepStage::Third)?;
+        self.tendency(&work.tmp, &mut work.k3);
+        work.tmp.set_combination(s, dt, &work.k3);
+        admit(&work.tmp, StepStage::Fourth)?;
+        self.tendency(&work.tmp, &mut work.k4);
+        // Preserve the existing summation order, but assemble into scratch.
+        work.tmp.set_combination(s, dt / 6.0, &work.k1);
+        work.tmp.axpy(dt / 3.0, &work.k2);
+        work.tmp.axpy(dt / 3.0, &work.k3);
+        work.tmp.axpy(dt / 6.0, &work.k4);
+        admit(&work.tmp, StepStage::Final)?;
+        std::mem::swap(s, &mut work.tmp);
+        Ok(())
+    }
+
+    /// Advance checked steps, retaining only successfully committed states.
+    /// The failing step leaves the last accepted prognostic state unchanged.
+    pub fn try_integrate(
+        &mut self,
+        s: &mut State,
+        dt: f64,
+        steps: usize,
+        work: &mut Work,
+    ) -> Result<(), IntegrationError> {
+        for completed_steps in 0..steps {
+            self.try_step(s, dt, work)
+                .map_err(|error| IntegrationError {
+                    completed_steps,
+                    error,
+                })?;
+        }
+        Ok(())
     }
 
     /// Advance `steps` steps.
