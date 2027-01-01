@@ -1,12 +1,16 @@
 # charney
 
-Rotating shallow water on a sphere and on an Earth-fitted oblate spheroid, in
-Rust. The default crate has no dependencies; the optional `parallel` feature uses Rayon.
+![Rust · Shallow water](https://img.shields.io/badge/Rust-Shallow%20water-26675f?style=flat-square)
 
-Geometry enters through one trait. `Mesh` builds an icosahedral graph on the
-unit sphere, pushes it onto whichever surface it is given, and measures every
-length and area in the ambient embedding. Swapping `Sphere` for `Wgs84` leaves
-the operators, the tendencies, the integrator and the diagnostics untouched.
+Change `Sphere` to `Wgs84` to run the same rotating shallow-water model on an oblate Earth. The mesh measures lengths and areas on the chosen surface. The time integrator and diagnostics stay the same.
+
+The default build has no dependencies. The optional `parallel` feature enables Rayon.
+
+[Results](#results) · [Verification](#verification)
+
+<img src="docs/readme/result.png" width="610" alt="The relative L² height error drops from 0.002256 at 848 km to 0.0001675 at 200 km. Maximum relative error also decreases.">
+
+The [steady-flow test](examples/williamson2.rs) compares the height field after five days with its exact initial profile on three successive grids. [Figure source](docs/readme/result.tex)
 
 ## Discretisation
 

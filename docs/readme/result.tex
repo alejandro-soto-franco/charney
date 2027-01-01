@@ -1,0 +1,43 @@
+% Source: https://github.com/alejandro-soto-franco/charney/blob/8162d9c36af41e2b30d98eb63bc201a40524bd41/README.md#results
+% From this folder, run:
+% pdflatex -halt-on-error result.tex
+% pdftocairo -png -singlefile -r 300 result.pdf result
+\documentclass[12pt,tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{ResearchBlue}{HTML}{2F5D9E}
+\definecolor{ResearchOrange}{HTML}{C0662B}
+\definecolor{ResearchGreen}{HTML}{3C8D5A}
+\definecolor{ResearchRed}{HTML}{A8322D}
+\definecolor{ResearchGrid}{HTML}{E5E7EA}
+\newcommand{\ResearchFigureFont}{\fontencoding{OT1}\fontfamily{cmr}\selectfont}
+
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,every node/.style={font=\ResearchFigureFont\normalsize,text=black,inner sep=0pt},
+  bluecurve/.style={draw=ResearchBlue,line width=1.45pt},
+  redcurve/.style={draw=ResearchOrange,line width=1.45pt,dash pattern=on 5pt off 3pt},
+  mesh/.style={draw=ResearchGrid,line width=.6pt},axisline/.style={draw=black,line width=.65pt}]
+\fill[white] (0,0) rectangle (320,245);
+\node[font=\ResearchFigureFont\large\bfseries] at (160,228) {Finer cells reduce the height error};
+\node at (160,209) {Williamson case 2 $\cdot$ five days of zonal flow};
+
+\draw[bluecurve] (49,185)--(73,185);
+\fill[ResearchBlue] (61,185) circle (3);
+\node[anchor=west] at (80,185) {Area-weighted $L^2$};
+\draw[redcurve] (197,185)--(221,185);
+\fill[ResearchOrange] (206,182) rectangle ++(6,6);
+\node[anchor=west] at (228,185) {$L^\infty$};
+\begin{semilogyaxis}[at={(63pt,43pt)},anchor=south west,width=240pt,height=119pt,scale only axis,
+axis lines*=left,xmode=log,x dir=reverse,xmin=170,xmax=990,xtick={848,412,200},xticklabels={848,412,200},xlabel={Mesh spacing in km (log)},
+ymin=.0001,ymax=.01,ytick={.0001,.001,.01},yticklabels={$10^{-4}$,$10^{-3}$,$10^{-2}$},
+ylabel={Relative error (log)},tick align=outside,axis line style={black},tick style={black},
+ymajorgrids,grid style={ResearchGrid},every axis plot/.append style={line width=1.45pt},
+tick label style={inner sep=2pt},label style={inner sep=2pt}]
+\addplot[ResearchBlue,mark=*,mark size=3pt] coordinates {(848,.002256)(412,.0005919)(200,.0001675)};
+\addplot[ResearchOrange,dashed,mark=square*,mark size=2.8pt,mark options={solid}] coordinates {(848,.006197)(412,.001569)(200,.0006277)};
+\end{semilogyaxis}
+
+\end{tikzpicture}
+\end{document}
